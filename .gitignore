@@ -1,0 +1,49 @@
+# Dependencias y pnpm
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+# Nota: pnpm-lock.yaml debe mantenerse en el repositorio.
+
+# Variables de entorno y credenciales de Neon
+.env
+.env.*
+!.env.example
+
+# Compilación y salida (TypeScript)
+restclient/
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# TypeORM y Base de datos
+ormconfig.json
+ormconfig.js
+ormconfig.ts
+!.ormconfig.example.*
+
+# Logs y depuración
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing y cobertura (ej. Vitest / Jest)
+coverage/
+.nyc_output/
+
+# Caché y herramientas
+.cache/
+.eslintcache
+.prettiercache
+tmp/
+temp/
+
+# Editores y Sistema Operativo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db

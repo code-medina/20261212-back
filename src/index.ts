@@ -1,16 +1,5 @@
-import express, { type Request, type Response, type NextFunction } from 'express';
+import 'dotenv/config';
+import app from './app.js';
+const PORT = process.env.APP_PORT || 8888;
 
-const app = express();
-
-app.get('/health ', (req: Request, res: Response) => {
-  const mensaje = 'Servidor funcionando';
-  res.json({ status: 'ok', mensaje });
-});
-
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  res.status(500).json({ error: err.message });
-});
-
-app.listen(3000, () => {
-  console.log('Puerto 3000');
-});
+app.listen(PORT, () => console.log(`server run on http://localhost:${PORT}`));

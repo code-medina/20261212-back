@@ -1,4 +1,5 @@
 # Dependencias y pnpm
+notes/
 node_modules/
 .pnpm-store/
 .pnpm-debug.log*

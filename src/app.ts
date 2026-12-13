@@ -2,11 +2,13 @@ import 'dotenv/config';
 import express, { type Response, type Request } from 'express';
 import cors from 'cors';
 import { notFoundHandler } from './shared/middlewares/notFound.handler.js';
-import { errorHandler } from './shared/middlewares/error.handler.js';
+import { errorHandler } from './shared/middlewares/globalError.handler.js';
+import { globalRateLimiter } from './shared/middlewares/globalRateLimiter.js';
 const app: express.Application = express();
 //middleware
 app.use(express.json());
 app.use(cors());
+app.use(globalRateLimiter);
 
 //routes
 app.get('/health', (_req: Request, res: Response) => {

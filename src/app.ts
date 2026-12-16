@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express, { type Response, type Request } from 'express';
 import cors from 'cors';
+
+import { userRouter } from './modules/user/user.routes.js';
 import { notFoundHandler } from './shared/middlewares/notFound.handler.js';
 import { errorHandler } from './shared/middlewares/globalError.handler.js';
 import { globalRateLimiter } from './shared/middlewares/globalRateLimiter.js';
@@ -22,6 +24,9 @@ app.get('/health', async (_req: Request, res: Response) => {
     fechaArgentina,
   });
 });
+//router
+app.use(userRouter);
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 export default app;

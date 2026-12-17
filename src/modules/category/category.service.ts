@@ -1,13 +1,3 @@
-/* export class Category {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
-
-  @Column({ type: 'varchar', length: 100, unique: true })
-  name!: string;
-
-  @CreateDateColumn({ type: 'timestamp' })
-  createdAt!: Date;
-} */
 import { AppDataSource } from '../../config/data-source.js';
 import { Category } from '../../entities/category.entity.js';
 import { ConflictError } from '../../shared/errors/conflictError.js';
@@ -28,3 +18,4 @@ export class CategoryService {
     return await categoryRepository.find();
   }
 }
+export const categoryService = new CategoryService();

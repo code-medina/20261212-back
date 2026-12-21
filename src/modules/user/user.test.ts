@@ -22,7 +22,7 @@ describe('[UserController class]  ', () => {
   beforeEach(() => {
     vi.clearAllMocks(); // Limpia llamadas anteriores entre tests
     vi.resetAllMocks(); // Limpia historial Y comportamientos mockeados anteriores
-    req = { body: {} };
+    req = { body: {}, query: {} };
     res = {
       status: vi.fn().mockReturnThis(), // Permite encadenar res.status().json()
       json: vi.fn(),

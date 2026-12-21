@@ -4,10 +4,36 @@ import { AppDataSource } from '../../config/data-source.js';
 import { Product } from '../../entities/product.entity.js';
 import { generateSku } from '../../shared/utils/generateSku.js';
 import { ConflictError } from '../../shared/errors/conflictError.js';
+import type { PaginationQuery } from '../../shared/paginations/pagination.schema.js';
 
 export class ProductService {
   constructor() {}
 
+  async getAll(paginationQuery: PaginationQuery) {
+    const { limit, page } = paginationQuery;
+    const skip = (page - 1) * limit;
+
+    const repository = AppDataSource.getRepository(Product);
+    const [products, count] = await repository.findAndCount({
+      where: { active: true },
+      order: { createdAt: 'DESC' }, // Siempre ordena para evitar registros repetidos entre páginas
+      skip,
+      take: limit,
+    });
+    const totalPages = Math.ceil(count / limit);
+
+    return {
+      data: products,
+      meta: {
+        total: count,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
+  }
   async create(data: CreateProductType) {
     const repository = AppDataSource.getRepository(Product);
     let sku = data.sku;

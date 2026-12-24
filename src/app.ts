@@ -7,6 +7,7 @@ import { categoryRouter } from './modules/category/category.routes.js';
 import { notFoundHandler } from './shared/middlewares/notFound.handler.js';
 import { errorHandler } from './shared/middlewares/globalError.handler.js';
 import { globalRateLimiter } from './shared/middlewares/globalRateLimiter.js';
+import { productRouter } from './modules/product/product.routes.js';
 
 const app: express.Application = express();
 //middleware
@@ -28,6 +29,7 @@ app.get('/health', async (_req: Request, res: Response) => {
 //router
 app.use(userRouter);
 app.use(categoryRouter);
+app.use(productRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

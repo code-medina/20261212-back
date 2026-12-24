@@ -8,10 +8,15 @@ import { Product } from '../../entities/product.entity.ts';
 import { CreateProductType } from './product.schema.ts';
 import { PaginatedResult } from '../../shared/paginations/pagination.type.ts';
 import { ZodError } from 'zod';
+import { randomUUID } from 'node:crypto';
+import { NotFoundError } from '../../shared/errors/notFoundError.ts';
 describe('[ ProductController class ]', () => {
   const serviceMock: Mocked<typeof productService> = {
     create: vi.fn(),
     getAll: vi.fn(),
+    getById: vi.fn(),
+    edit: vi.fn(),
+    softDelete: vi.fn(),
   };
 
   let req: Partial<Request>;
@@ -20,7 +25,7 @@ describe('[ ProductController class ]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetAllMocks();
-    req = { body: {}, query: {} };
+    req = { body: {}, query: {}, params: {} };
     res = {
       status: vi.fn().mockReturnThis(), // Permite encadenar res.status().json()
       json: vi.fn(),
@@ -28,6 +33,196 @@ describe('[ ProductController class ]', () => {
     next = vi.fn();
   });
 
+  it(' [ softDelete ] error id invalid', async () => {
+    const id = 'invalid id';
+    req.params = { id };
+
+    const controller = new ProductController(serviceMock);
+    await controller.softDelete(req as Request, res as Response, next);
+    expect(serviceMock.softDelete).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(ZodError));
+  });
+  it(' [ softDelete ] error not found', async () => {
+    const id = randomUUID();
+    req.params = { id };
+    serviceMock.softDelete.mockRejectedValue(new NotFoundError());
+
+    const controller = new ProductController(serviceMock);
+    await controller.softDelete(req as Request, res as Response, next);
+    expect(serviceMock.softDelete).toHaveBeenCalledWith(id);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(NotFoundError));
+  });
+
+  it(' [ softDelete ] ok', async () => {
+    const id = randomUUID();
+    req.params = { id };
+    serviceMock.softDelete.mockResolvedValue(true);
+    const controller = new ProductController(serviceMock);
+    await controller.softDelete(req as Request, res as Response, next);
+    expect(serviceMock.softDelete).toHaveBeenCalledWith(id);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({ success: true, message: 'product deleted' });
+    expect(next).not.toHaveBeenCalled();
+  });
+  it(' [ edit ] error body empty', async () => {
+    const id = randomUUID();
+
+    const mockEditBody = {};
+
+    req.params = { id };
+    req.body = mockEditBody;
+
+    const controller = new ProductController(serviceMock);
+    await controller.edit(req as Request, res as Response, next);
+
+    expect(serviceMock.edit).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(ZodError));
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+  it(' [ edit ] error id invalid', async () => {
+    const id = 'invalid id';
+
+    const mockEditBody = { name: 'name' };
+
+    req.params = { id };
+    req.body = mockEditBody;
+
+    const controller = new ProductController(serviceMock);
+    await controller.edit(req as Request, res as Response, next);
+
+    expect(serviceMock.edit).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(ZodError));
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+  it(' [ edit ] error not found', async () => {
+    const id = randomUUID();
+
+    const mockEditBody = { name: 'name' };
+    const error = new NotFoundError('producto no encontrado');
+
+    req.params = { id };
+    req.body = mockEditBody;
+
+    serviceMock.edit.mockRejectedValue(error);
+    const controller = new ProductController(serviceMock);
+    await controller.edit(req as Request, res as Response, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(NotFoundError));
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+  it(' [ edit ] ok', async () => {
+    const id = randomUUID();
+
+    const mockEditBody = { name: 'name' };
+    const mockResolvedValue: Product = {
+      id: '',
+      name: mockEditBody.name,
+      description: null,
+      price: 0,
+      stock: 0,
+      sku: '',
+      categoryId: null,
+      category: null,
+      active: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    req.params = { id };
+    req.body = mockEditBody;
+
+    serviceMock.edit.mockResolvedValue(mockResolvedValue);
+    const controller = new ProductController(serviceMock);
+    await controller.edit(req as Request, res as Response, next);
+
+    expect(next).not.toHaveBeenCalled();
+
+    expect(res.status).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: mockResolvedValue }));
+
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+  });
+  it(' [ getById ] error invalid id ', async () => {
+    const id = 'invalid id';
+    req.params = { id };
+    const controller = new ProductController(serviceMock);
+    await controller.getById(req as Request, res as Response, next);
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(ZodError));
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+  it(' [ getById ] error service ', async () => {
+    const id = randomUUID();
+    req.params = { id };
+    const error = new Error('some error');
+    serviceMock.getById.mockRejectedValue(error);
+    const controller = new ProductController(serviceMock);
+    await controller.getById(req as Request, res as Response, next);
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+  it(' [ getById ] not found ', async () => {
+    const id = randomUUID();
+    req.params = { id };
+    serviceMock.getById.mockResolvedValue(null);
+    const controller = new ProductController(serviceMock);
+    await controller.getById(req as Request, res as Response, next);
+    expect(next).toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.any(NotFoundError));
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+  it(' [ getById ] ok', async () => {
+    const id = randomUUID();
+    req.params = { id };
+    const mockResolvedValue: Product = {
+      id,
+      name: 'mock',
+      description: null,
+      price: 100,
+      stock: 1,
+      sku: 'PROD-123',
+      categoryId: null,
+      category: null,
+      active: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    serviceMock.getById.mockResolvedValue(mockResolvedValue);
+    const controller = new ProductController(serviceMock);
+    await controller.getById(req as Request, res as Response, next);
+    expect(next).not.toHaveBeenCalled();
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      data: mockResolvedValue,
+      message: 'product found',
+    });
+  });
   it(' [ getAll ] error query', async () => {
     req.query = { page: 'a', limit: 'b' };
     const controller = new ProductController(serviceMock);

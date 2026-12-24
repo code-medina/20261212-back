@@ -1,15 +1,31 @@
 import z from 'zod';
 import { generateSku } from '../../shared/utils/generateSku.js';
+import { PaginationQuerySchema } from '../../shared/paginations/pagination.schema.js';
 
-export const CreateProductSchema = z.object({
+export const ProductQuerySchema = PaginationQuerySchema.extend({
+  active: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => (val === undefined ? undefined : val === 'true')),
+  search: z.string().trim().min(1).optional(),
+});
+
+export type ProductQuery = z.infer<typeof ProductQuerySchema>;
+
+export const ProductIdSchema = z.object({
+  id: z.uuid(), // o z.string().min(1)
+});
+export type ProductId = z.infer<typeof ProductIdSchema>;
+
+// 1. Base con las validaciones puras (sin .default())
+const BaseProductSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, 'El nombre del producto es requerido')
     .max(150, 'Nombre no debe superar los 150 caracteres'),
 
-  // Si no viene, Zod lo convierte directo en null (coincide con string | null de tu entidad)
-  description: z.string().trim().nullable().default(null),
+  description: z.string().trim().nullable(),
 
   price: z.coerce
     .number('El precio debe ser un número')
@@ -18,26 +34,37 @@ export const CreateProductSchema = z.object({
       message: 'El precio debe tener máximo 10 dígitos enteros y 2 decimales (DECIMAL 12,2)',
     }),
 
-  // Si no viene, Zod asigna 0 (coincide con stock!: number)
   stock: z.coerce
     .number('El stock debe ser un número')
     .int('El stock debe ser un número entero')
-    .nonnegative('El stock no puede ser negativo')
-    .default(0),
+    .nonnegative('El stock no puede ser negativo'),
 
-  // Si no viene, Zod ejecuta generarSku() automáticamente
-  sku: z
-    .string()
-    .trim()
-    .min(1, 'El sku es obligatorio')
-    .max(100, 'sku muy largo (<101)')
-    .default(() => generateSku()),
+  sku: z.string().trim().min(1, 'El sku es obligatorio').max(100, 'sku muy largo (<101)'),
 
-  // Si no viene, Zod lo convierte directo en null (y valida que sea UUID)
-  categoryId: z.uuid('El id de categoría debe ser un UUID válido').nullable().default(null),
+  categoryId: z.uuid('El id de categoría debe ser un UUID válido').nullable(),
+});
+
+// 2. Create: le agregás los defaults solo a la creación
+export const CreateProductSchema = BaseProductSchema.extend({
+  description: BaseProductSchema.shape.description.default(null),
+  stock: BaseProductSchema.shape.stock.default(0),
+  sku: BaseProductSchema.shape.sku.default(() => generateSku()),
+  categoryId: BaseProductSchema.shape.categoryId.default(null),
 });
 
 export type CreateProductType = z.infer<typeof CreateProductSchema>;
+
+// 3. Update: todo opcional, sin defaults y exigiendo al menos 1 campo
+export const UpdateProductSchema = BaseProductSchema.partial()
+  .extend({
+    // Opcional: si también querés permitir activar/desactivar desde el edit
+    active: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Debés enviar al menos un campo para actualizar',
+  });
+
+export type UpdateProductType = z.infer<typeof UpdateProductSchema>;
 
 /*   id!: string;
 

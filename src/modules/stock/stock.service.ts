@@ -1,10 +1,11 @@
-import type { EntityManager } from 'typeorm';
+import { ILike, type EntityManager, type FindManyOptions, type FindOptionsWhere } from 'typeorm';
 import { AppDataSource } from '../../config/data-source.js';
 import { StockMovement } from '../../entities/stock-movement.entity.js';
-import type { RegisterMovementDto } from './stock.schema.js';
+import type { RegisterMovementDto, StockQueryType } from './stock.schema.js';
 import { Product } from '../../entities/product.entity.js';
 import { NotFoundError } from '../../shared/errors/notFoundError.js';
 import { BadRequestError } from '../../shared/errors/badRequestError.js';
+import type { ProductId } from '../product/product.schema.js';
 
 export class StockService {
   // 1. El método público SÍ tiene el manager opcional (por si lo llama SaleService)
@@ -52,7 +53,75 @@ export class StockService {
     console.log(productUpdated);
 
     const newMovemente = movementRepo.create(data);
-    const movement = movementRepo.save(newMovemente);
+    const movement = await movementRepo.save(newMovemente);
     return { movement, productUpdated };
   }
+  async getAll(query: StockQueryType) {
+    const { limit, page, search } = query;
+    console.log('limit', limit);
+    console.log('page', page);
+    console.log('search', search);
+    const skip = (page - 1) * limit;
+    const repo = AppDataSource.getRepository(StockMovement);
+    const options: FindManyOptions<StockMovement> = {
+      order: { createdAt: 'DESC' },
+      skip,
+      take: limit,
+      //relations:{user:true,product:true}
+    };
+    if (search) {
+      options.where = { type: ILike(`%${search}%`) as unknown as StockMovement['type'] };
+    }
+
+    const [movements, count] = await repo.findAndCount(options);
+    const totalPages = Math.ceil(count / limit);
+
+    return {
+      data: movements,
+      meta: {
+        total: count,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
+  }
+  async getByProduct(query: StockQueryType, productId: string) {
+    const { limit, page, search } = query;
+    const skip = (page - 1) * limit;
+    const repo = AppDataSource.getRepository(StockMovement);
+
+    const where: FindOptionsWhere<StockMovement> = {};
+
+    if (search) {
+      where.type = ILike(`%${search}%`) as unknown as StockMovement['type'];
+    }
+
+    if (productId) {
+      where.productId = productId;
+    }
+    const options: FindManyOptions<StockMovement> = {
+      where,
+      skip,
+      take: limit,
+      order: { createdAt: 'DESC' },
+      relations: { product: true },
+    };
+    const [movements, count] = await repo.findAndCount(options);
+    const totalPages = Math.ceil(count / limit);
+    return {
+      meta: {
+        page,
+        limit,
+        totalPages,
+        total: count,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+      data: movements,
+    };
+  }
 }
+export const stockService = new StockService();

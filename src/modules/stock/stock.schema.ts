@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import * as z from 'zod';
+import { PaginationQuerySchema } from '../../shared/paginations/pagination.schema.js';
 
 // Schema para el endpoint POST /stock-movements
 export const CreateStockMovementSchema = z
@@ -23,8 +24,17 @@ export const CreateStockMovementSchema = z
   );
 
 export type CreateStockMovementHttpDto = z.infer<typeof CreateStockMovementSchema>;
-
 // Tipo para el servicio (agrega userId que viene del token)
 export type RegisterMovementDto = CreateStockMovementHttpDto & {
   userId: string;
 };
+export const StockIdSchema = z.object({
+  productId: CreateStockMovementSchema.shape.productId,
+});
+
+export type StockId = z.infer<typeof StockIdSchema>;
+
+export const StockQuerySchema = PaginationQuerySchema.extend({
+  search: z.string().trim().min(1).optional(),
+});
+export type StockQueryType = z.infer<typeof StockQuerySchema>;
